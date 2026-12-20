@@ -1,75 +1,45 @@
-# React + TypeScript + Vite
+# 1 000 Gagneurs d’Âmes — application web
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 18 + TypeScript + Vite + Tailwind CSS 4.
 
-Currently, two official plugins are available:
+## Lancer le projet
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # vérifie les types puis compile
+npm run lint
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## Pages de compte (front uniquement)
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| Adresse | Page |
+|---|---|
+| `/connexion` | Connexion |
+| `/inscription` | Inscription en 3 étapes (identité, missions, compte) |
+| `/mot-de-passe-oublie` | Demande du lien de réinitialisation |
+| `/nouveau-mot-de-passe?token=…` | Choix du nouveau mot de passe |
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Toutes les autres adresses renvoient vers `/connexion` en attendant la page d’accueil publique.
 
+**Aucun backend n’est branché.** `src/features/auth/authService.ts` simule les réponses du serveur :
+
+- connexion : le mot de passe `erreur` affiche le message « identifiants incorrects » ;
+- nouveau mot de passe : le jeton `expire` affiche « lien plus valable ».
+
+Pour brancher l’API, il suffit de remplacer le contenu des fonctions de ce fichier par de vrais appels (mêmes signatures) : les pages ne changent pas.
+
+Règles métier appliquées côté formulaire (dans `src/features/auth/validation.ts`) : 16 ans minimum, accord d’un parent ou tuteur avant 18 ans, mot de passe de 8 caractères minimum avec au moins un chiffre. Le serveur devra les vérifier aussi.
+
+## Organisation
+
+```
+src/
+  assets/            polices (Hanken Grotesk, Literata) et photos
+  components/ui/     bouton, champs, case à cocher, alerte, lien
+  components/auth/   mise en page commune, étapes, force du mot de passe, confirmation
+  features/auth/     types, règles de validation, service simulé
+  pages/auth/        les 4 pages
+  routes.ts          adresses des pages
+  index.css          charte (couleurs, polices, animations)
 ```
