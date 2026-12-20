@@ -1,1 +1,95 @@
+@import "./assets/fonts/fonts.css";
 @import "tailwindcss";
+
+/* Charte 1 000 Gagneurs d'Âmes */
+@theme {
+  /* Couleurs du logo : vert foncé + or de la flamme */
+  --color-forest: #1c4030;
+  --color-forest-dark: #122c21;
+  --color-forest-light: #4f7d67;
+  --color-gold: #ceac4c;
+  --color-gold-deep: #8a6a1c; /* or lisible pour du texte sur fond clair */
+  --color-ink: #17241e;
+  --color-tint: #e6eee9;
+  --color-paper: #faf9f6;
+  --color-sand: #ece9e4;
+  --color-line: #dcd8d1;
+  --color-line-strong: #b9b4ab;
+  --color-soft: #4f5a64;
+  --color-danger: #b3261e;
+  --color-danger-bg: #f8e7e6;
+  --color-danger-line: #efcdca;
+  --color-warning: #c8902f;
+
+  --font-body: "Hanken Grotesk", system-ui, sans-serif;
+  --font-display: Literata, Georgia, serif;
+
+  --radius-arch: 999px 999px 12px 12px;
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-appear: appear 0.7s var(--ease-soft) both;
+  --animate-photo-zoom: photo-zoom 1.6s var(--ease-soft) both;
+  --animate-spin-fast: spin 0.7s linear infinite;
+  --animate-draw: draw 0.6s var(--ease-soft) 0.25s forwards;
+  --animate-from-right: from-right 0.9s var(--ease-soft) both;
+  --animate-from-left: from-left 0.9s var(--ease-soft) both;
+  --animate-to-right: to-right 0.7s var(--ease-soft) forwards;
+  --animate-to-left: to-left 0.7s var(--ease-soft) forwards;
+
+  @keyframes appear {
+    from { opacity: 0; transform: translateY(12px); }
+  }
+  @keyframes photo-zoom {
+    from { transform: scale(1.08); }
+  }
+  @keyframes draw {
+    to { stroke-dashoffset: 0; }
+  }
+  /* Glissement des deux cadres (page de connexion) */
+  @keyframes from-right {
+    from { transform: translateX(100%); }
+  }
+  @keyframes from-left {
+    from { transform: translateX(-100%); opacity: 0.4; }
+  }
+  @keyframes to-right {
+    to { transform: translateX(100%); }
+  }
+  @keyframes to-left {
+    to { transform: translateX(-100%); opacity: 0.4; }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-paper font-body text-ink;
+  }
+  :focus-visible {
+    @apply rounded-[10px] outline-2 outline-offset-3 outline-forest;
+  }
+}
+
+/* Apparition en cascade : chaque enfant arrive un peu après le précédent. */
+@utility stagger {
+  & > * {
+    animation: var(--animate-appear);
+  }
+  & > :nth-child(2) { animation-delay: 60ms; }
+  & > :nth-child(3) { animation-delay: 120ms; }
+  & > :nth-child(4) { animation-delay: 180ms; }
+  & > :nth-child(5) { animation-delay: 240ms; }
+  & > :nth-child(6) { animation-delay: 300ms; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
