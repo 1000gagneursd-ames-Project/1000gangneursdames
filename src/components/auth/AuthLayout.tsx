@@ -61,10 +61,7 @@ type PageIntroProps = {
 export function PageIntro({ eyebrow, title, children }: PageIntroProps) {
   return (
     <>
-      <p className="flex items-center gap-2.5 text-[13px] font-semibold uppercase tracking-[.14em] text-gold-deep">
-        <span aria-hidden="true" className="h-[3px] w-6 rounded-full bg-gold" />
-        {eyebrow}
-      </p>
+      <p className="text-[13px] font-semibold uppercase tracking-[.14em] text-gold-deep">{eyebrow}</p>
       <h1 className="mt-3 font-display text-[32px] font-medium leading-[1.12] tracking-[-.01em] lg:text-[40px]">{title}</h1>
       {children && <p className="mt-3.5 text-[17px] leading-relaxed text-soft">{children}</p>}
     </>
