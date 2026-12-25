@@ -2,7 +2,13 @@ import type { ReactNode } from 'react'
 import { SiteFooter } from './SiteFooter'
 import { SiteHeader } from './SiteHeader'
 
-export function PublicLayout({ children }: { children: ReactNode }) {
+type PublicLayoutProps = {
+  children: ReactNode
+  /** Rendu sous la barre de menu, dans le même bloc collant. */
+  headerExtra?: ReactNode
+}
+
+export function PublicLayout({ children, headerExtra }: PublicLayoutProps) {
   return (
     <div className="flex min-h-screen flex-col">
       <a
@@ -11,8 +17,11 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       >
         Aller au contenu
       </a>
-      <SiteHeader />
-      <main id="contenu" tabIndex={-1} className="flex-1 outline-none">
+      <div className="sticky top-0 z-40">
+        <SiteHeader />
+        {headerExtra}
+      </div>
+      <main id="contenu" tabIndex={-1} className="flex-1 scroll-mt-32 outline-none">
         {children}
       </main>
       <SiteFooter />

@@ -35,6 +35,7 @@
   --animate-from-left: from-left 0.9s var(--ease-soft) both;
   --animate-to-right: to-right 0.7s var(--ease-soft) forwards;
   --animate-to-left: to-left 0.7s var(--ease-soft) forwards;
+  --animate-marquee: marquee 40s linear infinite;
 
   @keyframes appear {
     from { opacity: 0; transform: translateY(12px); }
@@ -58,11 +59,16 @@
   @keyframes to-left {
     to { transform: translateX(-100%); opacity: 0.4; }
   }
+  /* Bandeau partenaires : la piste contient deux listes identiques */
+  @keyframes marquee {
+    to { transform: translateX(-50%); }
+  }
 }
 
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
+    scroll-padding-top: 8rem;
   }
   body {
     @apply bg-paper font-body text-ink;

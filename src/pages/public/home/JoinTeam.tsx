@@ -9,7 +9,7 @@ const STEPS = [
 
 export function JoinTeam() {
   return (
-    <section id="rejoindre" className="mx-auto max-w-[1280px] scroll-mt-20 px-4 py-20 sm:px-8 lg:px-12 lg:py-28">
+    <section id="rejoindre" className="mx-auto max-w-[1280px] scroll-mt-32 px-4 py-20 sm:px-8 lg:px-12 lg:py-28">
       <div className="rounded-3xl border border-line bg-white p-6 sm:p-10 lg:p-14">
         <div className="grid gap-10 lg:grid-cols-[380px_1fr] lg:gap-16">
           <div>

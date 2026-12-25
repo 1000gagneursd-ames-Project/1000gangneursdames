@@ -13,9 +13,12 @@ const NAV_LINKS = [
 ]
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex min-h-11 items-center rounded text-[15px] underline-offset-[8px] decoration-2 transition-colors hover:text-forest ${
+  `inline-flex min-h-11 items-center rounded text-[15px] whitespace-nowrap underline-offset-[8px] decoration-2 transition-colors hover:text-forest ${
     isActive ? 'font-semibold text-forest underline decoration-gold' : 'text-soft'
   }`
+
+/** Ancre de l'accueil : un simple Link, jamais marqué comme page active. */
+const SUPPORT_LINK = { to: `${ROUTES.home}#soutenir`, label: 'Soutenir' }
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false)
@@ -43,7 +46,7 @@ export function SiteHeader() {
   }, [open])
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur">
+    <header className="border-b border-line bg-paper/90 backdrop-blur">
       <nav
         aria-label="Navigation principale"
         className="mx-auto flex h-[72px] max-w-[1280px] items-center gap-6 px-4 sm:px-8 lg:px-12"
@@ -55,18 +58,21 @@ export function SiteHeader() {
         >
           <Logo className="h-11 w-auto" />
         </Link>
-        <div className="ml-auto hidden items-center gap-7 lg:flex">
+        <div className="ml-auto hidden items-center gap-5 lg:flex xl:gap-7">
           {NAV_LINKS.map((l) => (
             <NavLink key={l.to} to={l.to} end={l.end} className={navLinkClass}>
               {l.label}
             </NavLink>
           ))}
+          <Link to={SUPPORT_LINK.to} className={navLinkClass({ isActive: false })}>
+            {SUPPORT_LINK.label}
+          </Link>
         </div>
         <div className="ml-auto flex items-center gap-4 lg:ml-6">
           <TextLink to={ROUTES.login} className="hidden min-h-11 items-center text-sm sm:inline-flex">
             Connexion
           </TextLink>
-          <ButtonLink to={ROUTES.register} className="w-auto! h-11! text-sm max-sm:hidden">
+          <ButtonLink to={ROUTES.register} className="w-auto! h-11! text-sm whitespace-nowrap max-sm:hidden">
             Rejoindre une équipe
           </ButtonLink>
           <button
@@ -96,7 +102,7 @@ export function SiteHeader() {
       <div
         id="menu-mobile"
         hidden={!open}
-        className="flex-col gap-1 border-t border-line bg-paper px-4 py-4 text-[17px] not-[[hidden]]:flex sm:px-8 lg:hidden!"
+        className="max-h-[calc(100dvh-113px)] flex-col gap-1 overflow-y-auto *:shrink-0 border-t border-line bg-paper px-4 py-4 text-[17px] not-[[hidden]]:flex sm:px-8 lg:hidden!"
       >
         {NAV_LINKS.map((l) => (
           <NavLink
@@ -109,6 +115,13 @@ export function SiteHeader() {
             {l.label}
           </NavLink>
         ))}
+        <Link
+          to={SUPPORT_LINK.to}
+          onClick={() => setOpen(false)}
+          className={`${navLinkClass({ isActive: false })} text-[17px]! py-2.5`}
+        >
+          {SUPPORT_LINK.label}
+        </Link>
         <TextLink to={ROUTES.login} onClick={() => setOpen(false)} className="mt-2 inline-flex min-h-11 items-center self-start">
           Connexion
         </TextLink>
