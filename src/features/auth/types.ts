@@ -20,6 +20,13 @@ export const COUNTRIES = [
   'Autre pays',
 ] as const
 
+export const RELIGIOUS_BACKGROUNDS = ['Catholique', 'Protestante', 'Évangélique', 'Pentecôtiste', 'Autre'] as const
+
+export const MAX_MISSIONS = 2
+
+export const VERIFICATION_CODE_LENGTH = 5
+export const RESEND_DELAY_SECONDS = 60
+
 export type LoginPayload = {
   /** E-mail or phone number. */
   contact: string
@@ -32,13 +39,19 @@ export type Guardian = {
   contact: string
 }
 
+/** Contains File objects: send as multipart/form-data, not JSON (see authService). */
 export type RegisterPayload = {
   firstName: string
   lastName: string
-  contact: string
+  email: string
   /** ISO date, YYYY-MM-DD. */
   birthDate: string
   country: string
+  religiousBackground: string
+  /** Congregation or local church. */
+  congregation: string
+  baptismCertificate: File
+  identityDocument: File
   missions: Mission[]
   password: string
   /** Required when the member is under 18. */
@@ -58,7 +71,7 @@ export type ResetPasswordPayload = {
 }
 
 export class AuthError extends Error {
-  readonly code: 'invalid_credentials' | 'invalid_token' | 'unknown'
+  readonly code: 'invalid_credentials' | 'invalid_token' | 'invalid_code' | 'unknown'
 
   constructor(code: AuthError['code'], message: string) {
     super(message)
