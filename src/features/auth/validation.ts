@@ -42,3 +42,21 @@ export function isPasswordAcceptable(password: string): boolean {
 export function isBlank(value: string): boolean {
   return value.trim() === ''
 }
+
+export function isEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
+}
+
+export const ACCEPTED_DOCUMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
+export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024
+
+/** Error message for an uploaded document, or undefined when it can be sent. */
+export function documentError(file: File | null): string | undefined {
+  if (!file) return 'Ajoute ce document.'
+  // Some systems give no MIME type: fall back on the extension.
+  const accepted = file.type ? ACCEPTED_DOCUMENT_TYPES.includes(file.type) : /\.(pdf|jpe?g|png)$/i.test(file.name)
+  if (!accepted) return 'Formats acceptés : PDF, JPG ou PNG.'
+  if (file.size === 0) return 'Ce fichier est vide.'
+  if (file.size > MAX_DOCUMENT_BYTES) return 'Le fichier dépasse 5 Mo.'
+  return undefined
+}

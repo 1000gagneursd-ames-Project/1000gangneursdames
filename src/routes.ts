@@ -1,5 +1,9 @@
 export const ROUTES = {
   home: '/',
+  movement: '/le-mouvement',
+  discoverFaith: '/decouvrir-la-foi',
+  faq: '/questions-frequentes',
+  privacy: '/confidentialite',
   login: '/connexion',
   register: '/inscription',
   forgotPassword: '/mot-de-passe-oublie',
