@@ -1,6 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react'
 import registerImage from '../../assets/images/register.jpg'
 import { AuthLayout, PageIntro } from '../../components/auth/AuthLayout'
+import { EmailVerification } from '../../components/auth/EmailVerification'
+import { FileField } from '../../components/auth/FileField'
 import { PasswordStrength } from '../../components/auth/PasswordStrength'
 import { StepIndicator } from '../../components/auth/StepIndicator'
 import { SuccessMessage } from '../../components/auth/SuccessMessage'
@@ -10,17 +12,30 @@ import { Checkbox, PasswordField, SelectField, TextField } from '../../component
 import { TextLink } from '../../components/ui/TextLink'
 import { register } from '../../features/auth/authService'
 import { focusFirstInvalid, hasErrors, type FieldErrors } from '../../features/auth/formHelpers'
-import { COUNTRIES, MISSIONS, type Mission, type RegisterResult } from '../../features/auth/types'
-import { ADULT_AGE, MIN_AGE, ageFrom, isBlank, isPasswordAcceptable } from '../../features/auth/validation'
+import {
+  COUNTRIES,
+  MAX_MISSIONS,
+  MISSIONS,
+  RELIGIOUS_BACKGROUNDS,
+  type Mission,
+  type RegisterResult,
+} from '../../features/auth/types'
+import { ADULT_AGE, MIN_AGE, ageFrom, documentError, isBlank, isEmail, isPasswordAcceptable } from '../../features/auth/validation'
 import { ROUTES } from '../../routes'
 
 const STEPS = ['Toi', 'Ta mission', 'Ton compte'] as const
+const NO_BACKGROUND = 'Choisis…'
+const DOCUMENT_HINT = 'PDF, JPG ou PNG · 5 Mo max'
 
 type Field =
   | 'firstName'
   | 'lastName'
-  | 'contact'
+  | 'email'
   | 'birthDate'
+  | 'religiousBackground'
+  | 'congregation'
+  | 'baptismCertificate'
+  | 'identityDocument'
   | 'missions'
   | 'password'
   | 'passwordConfirm'
@@ -31,9 +46,13 @@ type Field =
 type FormState = {
   firstName: string
   lastName: string
-  contact: string
+  email: string
   birthDate: string
   country: string
+  religiousBackground: string
+  congregation: string
+  baptismCertificate: File | null
+  identityDocument: File | null
   missions: Mission[]
   password: string
   passwordConfirm: string
@@ -45,9 +64,13 @@ type FormState = {
 const EMPTY_FORM: FormState = {
   firstName: '',
   lastName: '',
-  contact: '',
+  email: '',
   birthDate: '',
   country: COUNTRIES[0],
+  religiousBackground: '',
+  congregation: '',
+  baptismCertificate: null,
+  identityDocument: null,
   missions: [],
   password: '',
   passwordConfirm: '',
@@ -66,6 +89,8 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [result, setResult] = useState<RegisterResult | null>(null)
+  /** Account created, waiting for the code sent by e-mail. */
+  const [pendingVerification, setPendingVerification] = useState<RegisterResult | null>(null)
 
   const age = ageFrom(form.birthDate)
   const tooYoung = age !== null && age < MIN_AGE
@@ -76,7 +101,14 @@ export default function RegisterPage() {
     setErrors((prev) => ({ ...prev, [errorKey ?? key]: undefined }))
   }
 
+  /** A refused file is reported as soon as it is picked, not only on "Continuer". */
+  function updateDocument(key: 'baptismCertificate' | 'identityDocument', file: File | null) {
+    update(key, file)
+    if (file) setErrors((prev) => ({ ...prev, [key]: documentError(file) }))
+  }
+
   function toggleMission(mission: Mission) {
+    if (!form.missions.includes(mission) && form.missions.length >= MAX_MISSIONS) return
     const missions = form.missions.includes(mission)
       ? form.missions.filter((m) => m !== mission)
       : [...form.missions, mission]
@@ -88,8 +120,12 @@ export default function RegisterPage() {
       return {
         firstName: isBlank(form.firstName) ? 'Indique ton prénom.' : undefined,
         lastName: isBlank(form.lastName) ? 'Indique ton nom.' : undefined,
-        contact: isBlank(form.contact) ? 'Indique ton e-mail ou ton numéro.' : undefined,
+        email: isBlank(form.email) ? 'Indique ton e-mail.' : !isEmail(form.email) ? 'Cet e-mail n’est pas valide.' : undefined,
         birthDate: age === null ? 'Indique ta date de naissance.' : age < 0 ? 'Cette date est dans le futur.' : undefined,
+        religiousBackground: form.religiousBackground === '' ? 'Choisis ta provenance religieuse.' : undefined,
+        congregation: isBlank(form.congregation) ? 'Indique ta congrégation.' : undefined,
+        baptismCertificate: documentError(form.baptismCertificate),
+        identityDocument: documentError(form.identityDocument),
       }
     }
     if (currentStep === 2) {
@@ -107,10 +143,15 @@ export default function RegisterPage() {
     }
   }
 
-  function goTo(nextStep: number) {
+  function goTo(nextStep: number, focusSelector = 'fieldset input:not(:disabled)') {
     setStep(nextStep)
     setErrors({})
-    requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('fieldset input')?.focus({ preventScroll: true }))
+    requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>(focusSelector)?.focus({ preventScroll: true }))
+  }
+
+  function editEmail() {
+    setPendingVerification(null)
+    goTo(1, 'input[name="email"]')
   }
 
   function next() {
@@ -137,20 +178,29 @@ export default function RegisterPage() {
       focusFirstInvalid(formRef.current)
       return
     }
+    const { baptismCertificate, identityDocument } = form
+    if (!baptismCertificate || !identityDocument) {
+      goTo(1)
+      return
+    }
     setLoading(true)
     try {
       const response = await register({
         firstName: form.firstName,
         lastName: form.lastName.trim(),
-        contact: form.contact.trim(),
+        email: form.email.trim(),
         birthDate: form.birthDate,
         country: form.country,
+        religiousBackground: form.religiousBackground,
+        congregation: form.congregation.trim(),
+        baptismCertificate,
+        identityDocument,
         missions: form.missions,
         password: form.password,
         guardian: isMinor ? { name: form.guardianName.trim(), contact: form.guardianContact.trim() } : undefined,
         acceptedCharter: form.acceptedCharter,
       })
-      setResult(response)
+      setPendingVerification(response)
     } catch {
       setSubmitError('Une erreur est survenue. Réessaie dans un instant.')
     } finally {
@@ -174,6 +224,8 @@ export default function RegisterPage() {
             ? 'Ton compte est créé. Il sera actif dès que ton parent ou tuteur aura donné son accord : nous venons de lui écrire.'
             : 'Ton compte est créé. Ton responsable d’équipe va te contacter dans les prochains jours.'}
         </SuccessMessage>
+      ) : pendingVerification ? (
+        <EmailVerification email={form.email.trim()} onVerified={() => setResult(pendingVerification)} onEditEmail={editEmail} />
       ) : (
         <div className="stagger">
           <PageIntro eyebrow="Inscription" title="Rejoindre une équipe" />
@@ -187,11 +239,43 @@ export default function RegisterPage() {
                   <TextField label="Prénom" autoComplete="given-name" value={form.firstName} onChange={(e) => update('firstName', e.target.value)} error={errors.firstName} />
                   <TextField label="Nom" autoComplete="family-name" value={form.lastName} onChange={(e) => update('lastName', e.target.value)} error={errors.lastName} />
                 </div>
-                <TextField label="E-mail ou téléphone" autoComplete="email" value={form.contact} onChange={(e) => update('contact', e.target.value)} error={errors.contact} />
-                <div className="grid gap-3.5 sm:grid-cols-2">
+                <TextField label="E-mail" name="email" type="email" autoComplete="email" value={form.email} onChange={(e) => update('email', e.target.value)} error={errors.email} />
+                <div className="grid items-start gap-3.5 sm:grid-cols-2">
                   <TextField label="Date de naissance" type="date" autoComplete="bday" value={form.birthDate} onChange={(e) => update('birthDate', e.target.value)} error={errors.birthDate} />
                   <SelectField label="Pays" autoComplete="country-name" options={COUNTRIES} value={form.country} onChange={(e) => update('country', e.target.value)} />
                 </div>
+                <div className="grid items-start gap-3.5 sm:grid-cols-2">
+                  <div className="grid gap-[7px]">
+                    <SelectField
+                      label="Provenance religieuse"
+                      options={[NO_BACKGROUND, ...RELIGIOUS_BACKGROUNDS]}
+                      value={form.religiousBackground || NO_BACKGROUND}
+                      onChange={(e) => update('religiousBackground', e.target.value === NO_BACKGROUND ? '' : e.target.value)}
+                      aria-invalid={errors.religiousBackground ? true : undefined}
+                      aria-describedby={errors.religiousBackground ? 'religious-background-error' : undefined}
+                    />
+                    {errors.religiousBackground && (
+                      <p id="religious-background-error" className="text-[13.5px] text-danger">
+                        {errors.religiousBackground}
+                      </p>
+                    )}
+                  </div>
+                  <TextField label="Congrégation / église locale" value={form.congregation} onChange={(e) => update('congregation', e.target.value)} error={errors.congregation} />
+                </div>
+                <FileField
+                  label="Certificat de baptême"
+                  hint={DOCUMENT_HINT}
+                  file={form.baptismCertificate}
+                  onChange={(file) => updateDocument('baptismCertificate', file)}
+                  error={errors.baptismCertificate}
+                />
+                <FileField
+                  label="Pièce d’identité"
+                  hint={DOCUMENT_HINT}
+                  file={form.identityDocument}
+                  onChange={(file) => updateDocument('identityDocument', file)}
+                  error={errors.identityDocument}
+                />
                 {tooYoung && (
                   <Alert>
                     L’inscription est ouverte à partir de <b>{MIN_AGE}&nbsp;ans</b>. En attendant, tu peux envoyer une demande de prière sans compte.
@@ -206,21 +290,26 @@ export default function RegisterPage() {
             {step === 2 && (
               <fieldset key="step-2" className="grid min-w-0 animate-appear gap-[18px]">
                 <legend className={stepTitleClass}>Comment veux-tu servir&nbsp;?</legend>
-                <p className="-mt-2 text-[15px] text-soft">Choisis une ou plusieurs missions. Tu pourras changer plus tard.</p>
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2" aria-describedby={errors.missions ? 'missions-error' : undefined}>
                   {MISSIONS.map((mission) => {
                     const checked = form.missions.includes(mission)
+                    const disabled = !checked && form.missions.length >= MAX_MISSIONS
                     return (
                       <label
                         key={mission}
-                        className={`flex h-[52px] cursor-pointer items-center gap-2.5 rounded-xl border-[1.5px] px-3.5 text-[15px] font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-forest ${
-                          checked ? 'border-forest bg-tint' : 'border-line bg-white hover:border-line-strong'
+                        className={`flex h-[52px] items-center gap-2.5 rounded-xl border-[1.5px] px-3.5 text-[15px] font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-forest ${
+                          checked
+                            ? 'cursor-pointer border-forest bg-tint'
+                            : disabled
+                              ? 'cursor-not-allowed border-line bg-white opacity-50'
+                              : 'cursor-pointer border-line bg-white hover:border-line-strong'
                         }`}
                       >
                         <input
                           type="checkbox"
                           className="sr-only"
                           checked={checked}
+                          disabled={disabled}
                           onChange={() => toggleMission(mission)}
                           aria-invalid={errors.missions ? true : undefined}
                         />
@@ -289,7 +378,7 @@ export default function RegisterPage() {
                   J’accepte la charte du mouvement et la politique de confidentialité.
                 </Checkbox>
                 <div className="flex gap-3">
-                  <Button type="button" variant="secondary" onClick={() => goTo(2)}>
+                  <Button type="button" variant="secondary" disabled={loading} onClick={() => goTo(2)}>
                     ← Retour
                   </Button>
                   <Button type="submit" loading={loading}>
